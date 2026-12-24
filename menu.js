@@ -25,7 +25,7 @@
   const phone = (navigator.language || '').slice(0, 2);
   setLang([asked, read('lang'), phone, root.lang].find((l) => l === 'en' || l === 'es'));
   langs.forEach((b) => b.addEventListener('click', () => {
-    holding(() => setLang(b.value));
+    holding(() => { setLang(b.value); filter(); });
     save('lang', b.value);
     const face = document.querySelector('.face');
     face.classList.remove('wink');
@@ -33,14 +33,38 @@
     face.classList.add('wink');
   }));
 
-  // Vegetarian only
+  // Filters: vegetarian only, and allergens to leave out
   const veg = document.querySelector('.veg-only');
-  veg.addEventListener('click', () => {
-    const on = veg.getAttribute('aria-pressed') !== 'true';
-    veg.setAttribute('aria-pressed', on);
-    holding(() => document.body.classList.toggle('veg', on));
+  const avoid = document.querySelector('.avoid');
+  const chips = all('.chips button');
+  const pressed = (b) => b.getAttribute('aria-pressed') === 'true';
+  function filter() {
+    const out = chips.filter(pressed).map((b) => b.value);
+    const items = all('.item');
+    items.forEach((i) => {
+      const has = i.dataset.has.split(' ');
+      i.classList.toggle('off', (pressed(veg) && !('veg' in i.dataset)) || out.some((a) => has.includes(a)));
+    });
+    all('.group').forEach((g) => g.classList.toggle('none', !g.querySelector('.item:not(.off)')));
+    const left = items.filter((i) => !i.classList.contains('off')).length;
+    const say = { en: `${left} of ${items.length} dishes and drinks`, es: `${left} de ${items.length} platos y bebidas` };
+    document.querySelector('.left').textContent = left < items.length ? say[root.lang] : '';
+    const count = avoid.querySelector('b');
+    count.hidden = !out.length;
+    count.textContent = out.length;
+  }
+  [veg, ...chips].forEach((b) => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', !pressed(b));
+    holding(filter);
+    mark();
+  }));
+  avoid.addEventListener('click', () => {
+    const open = avoid.getAttribute('aria-expanded') !== 'true';
+    avoid.setAttribute('aria-expanded', open);
+    document.getElementById('avoid').hidden = !open;
     mark();
   });
+  document.querySelector('.print').addEventListener('click', () => print());
 
   // Highlights the category on screen
   const links = all('.bar a');
